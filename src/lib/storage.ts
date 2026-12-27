@@ -1,8 +1,8 @@
 import type { PrayerStore, Registration, SlotChoice } from './types'
 import { normalizeSlots } from './watches'
 
-const STORE_KEY = 'hod-protocol-100-hours-prayer'
-const NAME_KEY = 'hod-protocol-100-hours-prayer-name'
+const STORE_KEY = 'hod-prayer-100-hours-prayer'
+const NAME_KEY = 'hod-prayer-100-hours-prayer-name'
 
 function emptyStore(): PrayerStore {
   return { registrations: {} }

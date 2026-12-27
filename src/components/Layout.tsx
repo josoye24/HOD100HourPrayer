@@ -12,7 +12,7 @@ export function Layout() {
         <NavLink to={signedIn ? '/watches' : '/'} className="brand-link">
           <span className="brand-mark">HOD</span>
           <span>
-            <strong>HOD Protocol</strong>
+            <strong>HOD Prayer</strong>
             <small>100 Hours of Prayer</small>
           </span>
         </NavLink>

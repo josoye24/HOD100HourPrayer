@@ -81,7 +81,7 @@ export function CoveragePage() {
       <section className="panel">
         <h2>Members yet to sign up</h2>
         {missing.length === 0 ? (
-          <p className="muted">Every protocol member has saved watches.</p>
+          <p className="muted">Every prayer member has saved watches.</p>
         ) : (
           <ul className="missing-list">
             {missing.map((name) => (

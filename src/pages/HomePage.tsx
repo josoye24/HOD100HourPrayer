@@ -22,7 +22,7 @@ export function HomePage() {
       return
     }
     if (!isMemberName(trimmed)) {
-      setError('Select your name from the HOD Protocol list.')
+      setError('Select your name from the HOD Prayer list.')
       return
     }
     signIn(trimmed)
@@ -38,13 +38,13 @@ export function HomePage() {
         </h1>
         <p className="hero-dates">Sunday, 27 December 2026 · 5 PM — Thursday, 31 December · 9 PM</p>
         <p className="hero-copy">
-          HOD Protocol members can join the continuous 100 hours of prayer. Sign in with your name,
+          HOD Prayer members can join the continuous 100 hours of prayer. Sign in with your name,
           then choose, view, or edit your watches.
         </p>
       </section>
 
       <section className="panel">
-        <p className="eyebrow">HOD Protocol</p>
+        <p className="eyebrow">HOD Prayer</p>
         <h2>Choose your prayer watches</h2>
         <p className="muted">
           A watch is 3 hours, except the final watch from 8 PM to 9 PM on 31 December. Take any
@@ -53,7 +53,7 @@ export function HomePage() {
 
         <form className="signin-form" onSubmit={submit}>
           <h3>Find your record</h3>
-          <p className="muted">Use the name on the HOD Protocol list.</p>
+          <p className="muted">Use the name on the HOD Prayer list.</p>
           <NamePicker
             value={name}
             onChange={(next) => {

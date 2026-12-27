@@ -28,7 +28,7 @@ export function NamePicker({ value, onChange }: NamePickerProps) {
         id="member-name"
         autoComplete="off"
         value={value}
-        placeholder="Search the protocol list"
+        placeholder="Search the prayer list"
         onChange={(event) => {
           onChange(event.target.value)
           setOpen(true)
@@ -39,7 +39,7 @@ export function NamePicker({ value, onChange }: NamePickerProps) {
       {open && (
         <ul className="name-list">
           {filtered.length === 0 ? (
-            <li className="name-empty">No matching protocol member</li>
+            <li className="name-empty">No matching prayer member</li>
           ) : (
             filtered.map((name) => (
               <li key={name}>

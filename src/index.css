@@ -458,6 +458,11 @@ a {
   padding: 0 14px 12px;
 }
 
+.coverage-empty {
+  margin: 0;
+  padding: 0 14px 14px;
+}
+
 .people li + li,
 .missing-list li + li {
   border-top: 1px solid var(--line);

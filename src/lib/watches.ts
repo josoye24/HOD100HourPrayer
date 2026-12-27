@@ -94,6 +94,22 @@ export function formatSlotRange(slot: SlotChoice): string {
   return `${WEEKDAY_SHORT.format(startMs)} ${formatTime(startMs)} → ${WEEKDAY_SHORT.format(endMs)} ${formatTime(endMs)}`
 }
 
+export function formatSlotDay(ms: number): string {
+  return `${WEEKDAY_SHORT.format(ms)} ${DATE_NUM.format(ms)}`
+}
+
+export function formatMyWatchSlot(slot: SlotChoice): string {
+  const watch = getWatch(slot.watchId)
+  const startMs = watch.startMs + slot.offsetMin * 60_000
+  const endMs = startMs + slot.durationMin * 60_000
+  const startDay = DAY_KEY_FORMAT.format(startMs)
+  const endDay = DAY_KEY_FORMAT.format(endMs)
+  if (startDay === endDay) {
+    return `${formatSlotDay(startMs)} · ${formatTime(startMs)} - ${formatTime(endMs)}`
+  }
+  return `${formatSlotDay(startMs)} · ${formatTime(startMs)} - ${formatSlotDay(endMs)} · ${formatTime(endMs)}`
+}
+
 export function hoursLabel(minutes: number): string {
   const hours = minutes / 60
   if (hours === 1) return '1 hr'

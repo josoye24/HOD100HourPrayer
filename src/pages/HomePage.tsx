@@ -47,7 +47,7 @@ export function HomePage() {
         <p className="eyebrow">HOD Protocol</p>
         <h2>Choose your prayer watches</h2>
         <p className="muted">
-          A watch is 3 hours, except the final watch from 8 PM to 9 PM on 31 December. Take any
+          A watch is 3 hours. Take any
           watch you are available for. Choose the full watch, or one hour at a time.
         </p>
 

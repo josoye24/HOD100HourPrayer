@@ -1,6 +1,13 @@
 import { Link } from 'react-router-dom'
 import { usePrayer } from '../context/PrayerContext'
-import { formatMyWatchSlot, getWatch, hoursLabel, totalMinutes } from '../lib/watches'
+import {
+  formatMyWatchSlot,
+  getWatch,
+  groupMyWatchSlots,
+  hoursLabel,
+  myWatchHoursLabel,
+  totalMinutes,
+} from '../lib/watches'
 
 function uniqueWatchCount(slots: { watchId: number }[]): number {
   return new Set(slots.map((slot) => slot.watchId)).size
@@ -51,16 +58,14 @@ export function MyWatchesPage() {
             </Link>
           </div>
           <ul className="saved-list">
-            {registration.slots.map((slot) => {
+            {groupMyWatchSlots(registration.slots).map((slot) => {
               const watch = getWatch(slot.watchId)
               return (
                 <li key={`${slot.watchId}-${slot.offsetMin}-${slot.durationMin}`}>
                   <strong>
                     Watch {String(watch.id).padStart(2, '0')} · {formatMyWatchSlot(slot)}
                   </strong>
-                  <span>
-                    {slot.kind === 'full' ? 'Full watch' : '1 hour'} · {hoursLabel(slot.durationMin)}
-                  </span>
+                  <span>{myWatchHoursLabel(slot.durationMin)}</span>
                 </li>
               )
             })}

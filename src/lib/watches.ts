@@ -98,7 +98,9 @@ export function formatSlotDay(ms: number): string {
   return `${WEEKDAY_SHORT.format(ms)} ${DATE_NUM.format(ms)}`
 }
 
-export function formatMyWatchSlot(slot: SlotChoice): string {
+export function formatMyWatchSlot(
+  slot: Pick<SlotChoice, 'watchId' | 'offsetMin' | 'durationMin'>,
+): string {
   const watch = getWatch(slot.watchId)
   const startMs = watch.startMs + slot.offsetMin * 60_000
   const endMs = startMs + slot.durationMin * 60_000
@@ -108,6 +110,35 @@ export function formatMyWatchSlot(slot: SlotChoice): string {
     return `${formatSlotDay(startMs)} · ${formatTime(startMs)} - ${formatTime(endMs)}`
   }
   return `${formatSlotDay(startMs)} · ${formatTime(startMs)} - ${formatSlotDay(endMs)} · ${formatTime(endMs)}`
+}
+
+export interface MyWatchBlock {
+  watchId: number
+  offsetMin: number
+  durationMin: number
+}
+
+export function groupMyWatchSlots(slots: SlotChoice[]): MyWatchBlock[] {
+  const sorted = [...slots].sort((a, b) => a.watchId - b.watchId || a.offsetMin - b.offsetMin)
+  const groups: MyWatchBlock[] = []
+  for (const slot of sorted) {
+    const last = groups[groups.length - 1]
+    if (last && last.watchId === slot.watchId && last.offsetMin + last.durationMin === slot.offsetMin) {
+      last.durationMin += slot.durationMin
+      continue
+    }
+    groups.push({
+      watchId: slot.watchId,
+      offsetMin: slot.offsetMin,
+      durationMin: slot.durationMin,
+    })
+  }
+  return groups
+}
+
+export function myWatchHoursLabel(durationMin: number): string {
+  const hours = durationMin / 60
+  return hours === 1 ? '1 hour' : `${hours} hours`
 }
 
 export function hoursLabel(minutes: number): string {

@@ -57,10 +57,12 @@ export function CoveragePage() {
                     <strong>
                       Watch {String(watch.id).padStart(2, '0')} · {formatWatchRange(watch)}
                     </strong>
-                    <span>{people.length ? `${people.length} signed` : 'Open'}</span>
+                    {people.length > 0 && (
+                      <span>{people.length === 1 ? '1 signed' : `${people.length} signed`}</span>
+                    )}
                   </div>
                   {people.length === 0 ? (
-                    <p className="muted">No member on this watch yet.</p>
+                    <p className="muted coverage-empty">No member on this watch yet.</p>
                   ) : (
                     <ul className="people">
                       {people.map(({ name, slots }) => (

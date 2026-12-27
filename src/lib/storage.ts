@@ -1,7 +1,7 @@
 import type { PrayerStore, Registration, SlotChoice } from './types'
 import { normalizeSlots } from './watches'
 
-const STORE_KEY = 'hod-protocol-100-hours-prayer'
+export const STORE_KEY = 'hod-protocol-100-hours-prayer'
 const NAME_KEY = 'hod-protocol-100-hours-prayer-name'
 
 function emptyStore(): PrayerStore {
@@ -59,4 +59,31 @@ export function getRegistration(name: string): Registration | undefined {
 
 export function listRegistrations(): Registration[] {
   return Object.values(loadStore().registrations).sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export function replaceRegistrations(registrations: Registration[]): Registration[] {
+  const store = emptyStore()
+  for (const registration of registrations) {
+    store.registrations[registration.name] = {
+      ...registration,
+      slots: normalizeSlots(registration.slots ?? []),
+    }
+  }
+  saveStore(store)
+  return listRegistrations()
+}
+
+export function mergeRegistrations(remote: Registration[]): Registration[] {
+  const local = loadStore()
+  for (const registration of remote) {
+    const current = local.registrations[registration.name]
+    if (!current || current.updatedAt <= registration.updatedAt) {
+      local.registrations[registration.name] = {
+        ...registration,
+        slots: normalizeSlots(registration.slots ?? []),
+      }
+    }
+  }
+  saveStore(local)
+  return listRegistrations()
 }

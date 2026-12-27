@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { usePrayer } from '../context/PrayerContext'
 import type { SlotChoice } from '../lib/types'
@@ -18,27 +18,39 @@ import {
 
 export function SignupPage() {
   const navigate = useNavigate()
-  const { signedInName, findRegistration, saveSlots } = usePrayer()
+  const { signedInName, findRegistration, saveSlots, registrations } = usePrayer()
   const initialRegistration = findRegistration(signedInName)
   const [dayKey, setDayKey] = useState(EVENT_DAYS[0].dayKey)
   const [slots, setSlots] = useState<SlotChoice[]>(normalizeSlots(initialRegistration?.slots ?? []))
   const [openWatch, setOpenWatch] = useState<number | null>(null)
-  const message = initialRegistration
+  const [dirty, setDirty] = useState(false)
+  const savedRegistration = findRegistration(signedInName)
+  const message = savedRegistration
     ? 'Your saved watches are loaded. You can edit them below.'
     : ''
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (dirty) return
+    const registration = findRegistration(signedInName)
+    if (registration) setSlots(normalizeSlots(registration.slots))
+  }, [dirty, findRegistration, registrations, signedInName])
 
   const selectedDay = EVENT_DAYS.find((day) => day.dayKey === dayKey) ?? EVENT_DAYS[0]
   const minutes = totalMinutes(slots)
   const selectedWatchIds = useMemo(() => new Set(slots.map((slot) => slot.watchId)), [slots])
 
-  function save() {
+  async function save() {
     if (slots.length === 0) {
       setError('Select at least one prayer hour.')
       return
     }
-    saveSlots(signedInName, slots)
-    navigate('/watches')
+    try {
+      await saveSlots(signedInName, slots)
+      navigate('/watches')
+    } catch {
+      setError('Could not save your watches. Try again.')
+    }
   }
 
   return (
@@ -105,6 +117,7 @@ export function SignupPage() {
                         className={full ? 'option active' : 'option'}
                         onClick={() => {
                           setError('')
+                          setDirty(true)
                           setSlots((current) => toggleFullWatch(current, watch))
                         }}
                       >
@@ -121,6 +134,7 @@ export function SignupPage() {
                           className={active ? 'option active' : 'option'}
                           onClick={() => {
                             setError('')
+                            setDirty(true)
                             setSlots((current) => toggleHour(current, watch, option.offsetMin))
                           }}
                         >
@@ -133,9 +147,10 @@ export function SignupPage() {
                       <button
                         type="button"
                         className="option clear"
-                        onClick={() =>
+                        onClick={() => {
+                          setDirty(true)
                           setSlots((current) => current.filter((slot) => slot.watchId !== watch.id))
-                        }
+                        }}
                       >
                         Remove this watch
                       </button>

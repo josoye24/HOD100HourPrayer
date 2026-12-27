@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { usePrayer } from '../context/PrayerContext'
 import {
@@ -14,10 +15,14 @@ function uniqueWatchCount(slots: { watchId: number }[]): number {
 }
 
 export function MyWatchesPage() {
-  const { signedInName, findRegistration, signOut } = usePrayer()
-  const registration = findRegistration(signedInName)
+  const { signedInName, signOut, refresh, registrations } = usePrayer()
+  const registration = registrations.find((row) => row.name === signedInName)
   const hours = registration ? totalMinutes(registration.slots) : 0
   const watchCount = registration ? uniqueWatchCount(registration.slots) : 0
+
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
 
   return (
     <div className="stack">

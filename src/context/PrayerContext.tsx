@@ -2,15 +2,19 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
+import { fetchRemoteRegistrations, saveRemoteRegistration, signupGroup } from '../lib/remote'
 import {
   getRegistration,
   listRegistrations,
   loadRememberedName,
+  mergeRegistrations,
   saveRememberedName,
+  STORE_KEY,
   upsertRegistration,
 } from '../lib/storage'
 import type { Registration, SlotChoice } from '../lib/types'
@@ -22,20 +26,43 @@ interface PrayerContextValue {
   setRememberedName: (name: string) => void
   signIn: (name: string) => void
   signOut: () => void
-  saveSlots: (name: string, slots: SlotChoice[]) => Registration
+  saveSlots: (name: string, slots: SlotChoice[]) => Promise<Registration>
   findRegistration: (name: string) => Registration | undefined
-  refresh: () => void
+  refresh: () => Promise<void>
 }
 
 const PrayerContext = createContext<PrayerContextValue | null>(null)
+const GROUP = signupGroup(STORE_KEY)
+
+async function syncRegistrations(): Promise<Registration[]> {
+  const local = listRegistrations()
+  try {
+    const remote = await fetchRemoteRegistrations(GROUP)
+    const remoteByName = new Map(remote.map((row) => [row.name, row]))
+    for (const registration of local) {
+      const current = remoteByName.get(registration.name)
+      if (!current || current.updatedAt < registration.updatedAt) {
+        await saveRemoteRegistration(GROUP, registration.name, registration.slots, registration.updatedAt)
+      }
+    }
+    const latest = await fetchRemoteRegistrations(GROUP)
+    return mergeRegistrations(latest)
+  } catch {
+    return local
+  }
+}
 
 export function PrayerProvider({ children }: { children: ReactNode }) {
   const [registrations, setRegistrations] = useState<Registration[]>(() => listRegistrations())
   const [rememberedName, setRememberedNameState] = useState(() => loadRememberedName())
 
-  const refresh = useCallback(() => {
-    setRegistrations(listRegistrations())
+  const refresh = useCallback(async () => {
+    setRegistrations(await syncRegistrations())
   }, [])
+
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
 
   const setRememberedName = useCallback((name: string) => {
     saveRememberedName(name)
@@ -52,10 +79,17 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
     setRememberedNameState('')
   }, [])
 
-  const saveSlots = useCallback((name: string, slots: SlotChoice[]) => {
+  const saveSlots = useCallback(async (name: string, slots: SlotChoice[]) => {
     const registration = upsertRegistration(name, slots)
     setRegistrations(listRegistrations())
     setRememberedNameState(name)
+    const remote = await saveRemoteRegistration(
+      GROUP,
+      registration.name,
+      registration.slots,
+      registration.updatedAt,
+    )
+    setRegistrations(mergeRegistrations(remote))
     return registration
   }, [])
 

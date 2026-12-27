@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { MEMBERS } from '../data/members'
 import { usePrayer } from '../context/PrayerContext'
 import {
@@ -9,9 +10,13 @@ import {
 } from '../lib/watches'
 
 export function CoveragePage() {
-  const { registrations } = usePrayer()
+  const { registrations, refresh } = usePrayer()
   const signedNames = new Set(registrations.map((row) => row.name))
   const missing = MEMBERS.filter((name) => !signedNames.has(name))
+
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
 
   return (
     <div className="stack">

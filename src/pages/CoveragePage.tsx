@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { MEMBERS } from '../data/members'
+import { isMemberName, MEMBERS } from '../data/members'
 import { usePrayer } from '../context/PrayerContext'
 import {
   EVENT_DAYS,
@@ -10,7 +10,8 @@ import {
 } from '../lib/watches'
 
 export function CoveragePage() {
-  const { registrations, refresh } = usePrayer()
+  const { registrations: allRegistrations, refresh } = usePrayer()
+  const registrations = allRegistrations.filter((row) => isMemberName(row.name))
   const signedNames = new Set(registrations.map((row) => row.name))
   const missing = MEMBERS.filter((name) => !signedNames.has(name))
 

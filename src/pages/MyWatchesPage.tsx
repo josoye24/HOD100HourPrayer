@@ -8,7 +8,7 @@ function uniqueWatchCount(slots: { watchId: number }[]): number {
 }
 
 export function MyWatchesPage() {
-  const { signedInName, signOut, refresh, registrations } = usePrayer()
+  const { signedInName, signOut, refresh, registrations, ready } = usePrayer()
   const registration = registrations.find((row) => row.name === signedInName)
   const hours = registration ? totalMinutes(registration.slots) : 0
   const watchCount = registration ? uniqueWatchCount(registration.slots) : 0
@@ -32,7 +32,14 @@ export function MyWatchesPage() {
         </div>
       </section>
 
-      {!registration && (
+      {!ready && !registration && (
+        <section className="panel">
+          <h2>Loading your watches</h2>
+          <p className="muted">Checking the shared prayer board.</p>
+        </section>
+      )}
+
+      {ready && !registration && (
         <section className="panel">
           <h2>No watches saved yet</h2>
           <p className="muted">Choose the watches you can take, then save.</p>

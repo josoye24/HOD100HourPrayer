@@ -13,6 +13,11 @@ type Registration = {
   updatedAt: string
 }
 
+type ListedBlob = {
+  pathname: string
+  url: string
+}
+
 const GROUPS = new Set(['protocol', 'prayer'])
 const ACCESS = process.env.BLOB_ACCESS === 'public' ? 'public' : 'private'
 
@@ -31,16 +36,29 @@ function groupFrom(value: string | null): string | null {
 }
 
 function blobPath(group: string, name: string): string {
-  return `registrations/${group}/${encodeURIComponent(name)}.json`
+  return `registrations/${group}/${Buffer.from(name, 'utf8').toString('base64url')}.json`
 }
 
-async function readRegistration(pathname: string): Promise<Registration | null> {
-  const result = await get(pathname, { access: ACCESS, useCache: false })
-  if (!result || result.statusCode === 304 || !result.stream) return null
-  const text = await new Response(result.stream).text()
-  const parsed = JSON.parse(text) as Registration
-  if (!parsed?.name || !Array.isArray(parsed.slots)) return null
-  return parsed
+async function readRegistration(blob: ListedBlob): Promise<Registration | null> {
+  const candidates = [blob.url, blob.pathname]
+  try {
+    candidates.push(decodeURIComponent(blob.pathname))
+  } catch {
+    // Keep the original pathname if it is not encoded.
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const result = await get(candidate, { access: ACCESS, useCache: false })
+      if (!result || result.statusCode === 304 || !result.stream) continue
+      const text = await new Response(result.stream).text()
+      const parsed = JSON.parse(text) as Registration
+      if (parsed?.name && Array.isArray(parsed.slots)) return parsed
+    } catch {
+      // Try the next locator. Encoded names can fail pathname reads.
+    }
+  }
+  return null
 }
 
 async function listRegistrations(group: string): Promise<Registration[]> {
@@ -49,7 +67,7 @@ async function listRegistrations(group: string): Promise<Registration[]> {
   do {
     const page = await list({ prefix: `registrations/${group}/`, cursor })
     for (const blob of page.blobs) {
-      const registration = await readRegistration(blob.pathname)
+      const registration = await readRegistration(blob)
       if (registration) registrations.push(registration)
     }
     cursor = page.hasMore ? page.cursor : undefined

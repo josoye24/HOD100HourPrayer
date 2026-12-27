@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { isMemberName } from '../data/members'
 import { fetchRemoteRegistrations, saveRemoteRegistration, signupGroup } from '../lib/remote'
 import {
   getRegistration,
@@ -29,13 +30,18 @@ interface PrayerContextValue {
   saveSlots: (name: string, slots: SlotChoice[]) => Promise<Registration>
   findRegistration: (name: string) => Registration | undefined
   refresh: () => Promise<void>
+  ready: boolean
 }
 
 const PrayerContext = createContext<PrayerContextValue | null>(null)
 const GROUP = signupGroup(STORE_KEY)
 
+function memberRegistrations(rows: Registration[]): Registration[] {
+  return rows.filter((row) => isMemberName(row.name))
+}
+
 async function syncRegistrations(): Promise<Registration[]> {
-  const local = listRegistrations()
+  const local = memberRegistrations(listRegistrations())
   try {
     const remote = await fetchRemoteRegistrations(GROUP)
     const remoteByName = new Map(remote.map((row) => [row.name, row]))
@@ -46,18 +52,22 @@ async function syncRegistrations(): Promise<Registration[]> {
       }
     }
     const latest = await fetchRemoteRegistrations(GROUP)
-    return mergeRegistrations(latest)
+    return memberRegistrations(mergeRegistrations(latest))
   } catch {
     return local
   }
 }
 
 export function PrayerProvider({ children }: { children: ReactNode }) {
-  const [registrations, setRegistrations] = useState<Registration[]>(() => listRegistrations())
+  const [registrations, setRegistrations] = useState<Registration[]>(() =>
+    memberRegistrations(listRegistrations()),
+  )
   const [rememberedName, setRememberedNameState] = useState(() => loadRememberedName())
+  const [ready, setReady] = useState(false)
 
   const refresh = useCallback(async () => {
     setRegistrations(await syncRegistrations())
+    setReady(true)
   }, [])
 
   useEffect(() => {
@@ -89,11 +99,14 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       registration.slots,
       registration.updatedAt,
     )
-    setRegistrations(mergeRegistrations(remote))
+    setRegistrations(memberRegistrations(mergeRegistrations(remote)))
     return registration
   }, [])
 
-  const findRegistration = useCallback((name: string) => getRegistration(name), [])
+  const findRegistration = useCallback(
+    (name: string) => registrations.find((row) => row.name === name) ?? getRegistration(name),
+    [registrations],
+  )
 
   const value = useMemo(
     () => ({
@@ -106,6 +119,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       saveSlots,
       findRegistration,
       refresh,
+      ready,
     }),
     [
       registrations,
@@ -116,6 +130,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       saveSlots,
       findRegistration,
       refresh,
+      ready,
     ],
   )
 

@@ -522,6 +522,11 @@ a {
   color: var(--good);
 }
 
+.saved-list .checked-hours {
+  color: var(--good);
+  font-weight: 700;
+}
+
 .attendance.pending {
   color: var(--muted);
 }

@@ -15,6 +15,29 @@ export function CoveragePage() {
   const registrations = allRegistrations.filter((row) => isMemberName(row.name))
   const signedNames = new Set(registrations.map((row) => row.name))
   const missing = MEMBERS.filter((name) => !signedNames.has(name))
+  const pledgedRows = registrations
+    .map((row) => {
+      const checkedWatchIds = new Set(
+        checkIns.filter((checkIn) => checkIn.name === row.name).map((checkIn) => checkIn.watchId),
+      )
+      const pledgedMinutes = totalMinutes(row.slots)
+      const checkedMinutes = totalMinutes(
+        row.slots.filter((slot) => checkedWatchIds.has(slot.watchId)),
+      )
+      return {
+        name: row.name,
+        watchCount: new Set(row.slots.map((slot) => slot.watchId)).size,
+        pledgedMinutes,
+        checkedMinutes,
+        completion: pledgedMinutes > 0 ? checkedMinutes / pledgedMinutes : 0,
+      }
+    })
+    .sort(
+      (a, b) =>
+        b.completion - a.completion ||
+        b.checkedMinutes - a.checkedMinutes ||
+        a.name.localeCompare(b.name),
+    )
 
   useEffect(() => {
     void refresh()
@@ -33,26 +56,18 @@ export function CoveragePage() {
       <section className="panel">
         <h2>Pledged hours</h2>
         <ul className="saved-list">
-          {registrations.map((row) => {
-            const checkedWatchIds = new Set(
-              checkIns.filter((checkIn) => checkIn.name === row.name).map((checkIn) => checkIn.watchId),
-            )
-            const checkedMinutes = totalMinutes(
-              row.slots.filter((slot) => checkedWatchIds.has(slot.watchId)),
-            )
-            return (
-              <li key={row.name}>
-                <strong>{row.name}</strong>
-                <span>
-                  {new Set(row.slots.map((slot) => slot.watchId)).size === 1
-                    ? '1 watch'
-                    : `${new Set(row.slots.map((slot) => slot.watchId)).size} watches`}{' '}
-                  · {hoursLabel(totalMinutes(row.slots))}
-                  {` · ${hoursLabel(checkedMinutes)} checked in`}
+          {pledgedRows.map((row) => (
+            <li key={row.name}>
+              <strong>{row.name}</strong>
+              <span>
+                {row.watchCount === 1 ? '1 watch' : `${row.watchCount} watches`} ·{' '}
+                {hoursLabel(row.pledgedMinutes)} ·{' '}
+                <span className={row.checkedMinutes > 0 ? 'checked-hours' : undefined}>
+                  {hoursLabel(row.checkedMinutes)} checked in
                 </span>
-              </li>
-            )
-          })}
+              </span>
+            </li>
+          ))}
         </ul>
       </section>
 

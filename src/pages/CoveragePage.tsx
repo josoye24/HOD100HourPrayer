@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { isMemberName, MEMBERS } from '../data/members'
+import { SyncStatus } from '../components/Spinner'
 import { usePrayer } from '../context/PrayerContext'
 import {
   EVENT_DAYS,
@@ -11,7 +12,7 @@ import {
 } from '../lib/watches'
 
 export function CoveragePage() {
-  const { registrations: allRegistrations, checkIns, refresh } = usePrayer()
+  const { registrations: allRegistrations, checkIns, refresh, syncing } = usePrayer()
   const registrations = allRegistrations.filter((row) => isMemberName(row.name))
   const signedNames = new Set(registrations.map((row) => row.name))
   const missing = MEMBERS.filter((name) => !signedNames.has(name))
@@ -51,6 +52,7 @@ export function CoveragePage() {
         <p className="muted">
           {registrations.length === 1 ? '1 member' : `${registrations.length} members`} signed up
         </p>
+        <SyncStatus active={syncing} />
       </section>
 
       <section className="panel">

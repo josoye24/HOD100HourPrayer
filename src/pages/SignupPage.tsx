@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Spinner } from '../components/Spinner'
 import { usePrayer } from '../context/PrayerContext'
 import type { SlotChoice } from '../lib/types'
 import {
@@ -29,6 +30,7 @@ export function SignupPage() {
     ? 'Your saved watches are loaded. You can edit them below.'
     : ''
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (dirty) return
@@ -41,15 +43,19 @@ export function SignupPage() {
   const selectedWatchIds = useMemo(() => new Set(slots.map((slot) => slot.watchId)), [slots])
 
   async function save() {
+    if (saving) return
     if (slots.length === 0) {
       setError('Select at least one prayer hour.')
       return
     }
+    setError('')
+    setSaving(true)
     try {
       await saveSlots(signedInName, slots)
       navigate('/watches')
     } catch {
       setError('Could not save your watches. Try again.')
+      setSaving(false)
     }
   }
 
@@ -175,8 +181,15 @@ export function SignupPage() {
           <Link className="btn ghost" to="/watches">
             View
           </Link>
-          <button type="button" className="btn primary" onClick={save}>
-            Save watches
+          <button
+            type="button"
+            className="btn primary"
+            onClick={save}
+            disabled={saving}
+            aria-busy={saving}
+          >
+            {saving && <Spinner />}
+            {saving ? 'Saving…' : 'Save watches'}
           </button>
         </div>
       </footer>

@@ -9,8 +9,7 @@ import {
 } from 'react'
 import { isMemberName } from '../data/members'
 import {
-  fetchRemoteCheckIns,
-  fetchRemoteRegistrations,
+  fetchRemoteBoard,
   saveRemoteCheckIn,
   saveRemoteRegistration,
   signupGroup,
@@ -20,8 +19,8 @@ import {
   listCheckIns,
   listRegistrations,
   loadRememberedName,
-  mergeCheckIns,
-  mergeRegistrations,
+  replaceRegistrations,
+  saveCheckIns,
   saveRememberedName,
   STORE_KEY,
   upsertRegistration,
@@ -49,6 +48,7 @@ interface PrayerContextValue {
   findRegistration: (name: string) => Registration | undefined
   refresh: () => Promise<void>
   ready: boolean
+  syncing: boolean
 }
 
 const PrayerContext = createContext<PrayerContextValue | null>(null)
@@ -58,30 +58,45 @@ function memberRegistrations(rows: Registration[]): Registration[] {
   return rows.filter((row) => isMemberName(row.name))
 }
 
-async function syncRegistrations(): Promise<Registration[]> {
-  const local = memberRegistrations(listRegistrations())
-  try {
-    const remote = await fetchRemoteRegistrations(GROUP)
-    const remoteByName = new Map(remote.map((row) => [row.name, row]))
-    for (const registration of local) {
-      const current = remoteByName.get(registration.name)
-      if (!current || current.updatedAt < registration.updatedAt) {
-        await saveRemoteRegistration(GROUP, registration.name, registration.slots, registration.updatedAt)
-      }
-    }
-    const latest = await fetchRemoteRegistrations(GROUP)
-    return memberRegistrations(mergeRegistrations(latest))
-  } catch {
-    return local
+type Board = { registrations: Registration[]; checkIns: CheckIn[] }
+
+const REFRESH_MS = 30_000
+let pendingBoard: Promise<Board> | null = null
+let syncedAt = 0
+let writeVersion = 0
+
+function cachedBoard(): Board {
+  return {
+    registrations: memberRegistrations(listRegistrations()),
+    checkIns: listCheckIns(),
   }
 }
 
-async function syncCheckIns(): Promise<CheckIn[]> {
-  try {
-    return mergeCheckIns(await fetchRemoteCheckIns(GROUP))
-  } catch {
-    return listCheckIns()
-  }
+function markWritten() {
+  writeVersion += 1
+  syncedAt = Date.now()
+}
+
+function isFresh(): boolean {
+  return Date.now() - syncedAt < REFRESH_MS
+}
+
+function syncBoard(): Promise<Board> {
+  const version = writeVersion
+  pendingBoard ??= fetchRemoteBoard(GROUP)
+    .then((board) => {
+      if (version !== writeVersion) return cachedBoard()
+      syncedAt = Date.now()
+      return {
+        registrations: replaceRegistrations(memberRegistrations(board.registrations)),
+        checkIns: saveCheckIns(board.checkIns),
+      }
+    })
+    .catch(cachedBoard)
+    .finally(() => {
+      pendingBoard = null
+    })
+  return pendingBoard
 }
 
 export function PrayerProvider({ children }: { children: ReactNode }) {
@@ -91,12 +106,16 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
   const [checkIns, setCheckIns] = useState<CheckIn[]>(() => listCheckIns())
   const [rememberedName, setRememberedNameState] = useState(() => loadRememberedName())
   const [ready, setReady] = useState(false)
+  const [syncing, setSyncing] = useState(true)
 
   const refresh = useCallback(async () => {
-    const [nextRegistrations, nextCheckIns] = await Promise.all([syncRegistrations(), syncCheckIns()])
-    setRegistrations(nextRegistrations)
-    setCheckIns(nextCheckIns)
+    if (isFresh()) return
+    setSyncing(true)
+    const board = await syncBoard()
+    setRegistrations(board.registrations)
+    setCheckIns(board.checkIns)
     setReady(true)
+    setSyncing(false)
   }, [])
 
   useEffect(() => {
@@ -119,22 +138,31 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const saveSlots = useCallback(async (name: string, slots: SlotChoice[]) => {
+    const previous = listRegistrations()
+    markWritten()
     const registration = upsertRegistration(name, slots)
     setRegistrations(listRegistrations())
     setRememberedNameState(name)
-    const remote = await saveRemoteRegistration(
-      GROUP,
-      registration.name,
-      registration.slots,
-      registration.updatedAt,
-    )
-    setRegistrations(memberRegistrations(mergeRegistrations(remote)))
+    try {
+      const remote = await saveRemoteRegistration(
+        GROUP,
+        registration.name,
+        registration.slots,
+        registration.updatedAt,
+      )
+      markWritten()
+      setRegistrations(replaceRegistrations(memberRegistrations(remote)))
+    } catch (error) {
+      setRegistrations(replaceRegistrations(previous))
+      throw error
+    }
     return registration
   }, [])
 
   const checkIn = useCallback(async (input: CheckInInput) => {
     const remote = await saveRemoteCheckIn(GROUP, input)
-    setCheckIns(mergeCheckIns(remote))
+    markWritten()
+    setCheckIns(saveCheckIns(remote))
   }, [])
 
   const findRegistration = useCallback(
@@ -156,6 +184,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       findRegistration,
       refresh,
       ready,
+      syncing,
     }),
     [
       registrations,
@@ -169,6 +198,7 @@ export function PrayerProvider({ children }: { children: ReactNode }) {
       findRegistration,
       refresh,
       ready,
+      syncing,
     ],
   )
 

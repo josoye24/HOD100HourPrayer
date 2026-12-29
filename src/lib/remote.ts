@@ -22,12 +22,20 @@ async function readJson(response: Response): Promise<{
   return data
 }
 
-export async function fetchRemoteRegistrations(group: 'protocol' | 'prayer'): Promise<Registration[]> {
+export async function fetchRemoteBoard(
+  group: 'protocol' | 'prayer',
+): Promise<{ registrations: Registration[]; checkIns: CheckIn[] }> {
   const response = await fetch(`/api/registrations?group=${encodeURIComponent(group)}`, {
     cache: 'no-store',
   })
-  const data = await readJson(response)
-  return Array.isArray(data.registrations) ? data.registrations : []
+  const data = (await readJson(response)) as {
+    registrations?: Registration[]
+    checkIns?: CheckIn[]
+  }
+  return {
+    registrations: Array.isArray(data.registrations) ? data.registrations : [],
+    checkIns: Array.isArray(data.checkIns) ? data.checkIns : await fetchRemoteCheckIns(group),
+  }
 }
 
 export async function saveRemoteRegistration(
@@ -71,11 +79,11 @@ export async function saveRemoteCheckIn(
     accuracy: number
   },
 ): Promise<CheckIn[]> {
-  const response = await fetch('/api/checkins', {
+  const response = await fetch('/api/registrations', {
     method: 'POST',
     cache: 'no-store',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ group, ...payload }),
+    body: JSON.stringify({ action: 'checkIn', group, ...payload }),
   })
   const data = (await response.json()) as {
     ok?: boolean

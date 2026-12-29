@@ -1,21 +1,24 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { NamePicker } from '../components/NamePicker'
+import { Spinner } from '../components/Spinner'
 import { usePrayer } from '../context/PrayerContext'
 import { isMemberName } from '../data/members'
 
 export function HomePage() {
   const navigate = useNavigate()
-  const { signedInName, signIn } = usePrayer()
+  const { signedInName, signIn, ready, refresh } = usePrayer()
   const [name, setName] = useState('')
   const [error, setError] = useState('')
+  const [signingIn, setSigningIn] = useState(false)
 
   if (isMemberName(signedInName)) {
     return <Navigate to="/watches" replace />
   }
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
+    if (signingIn) return
     const trimmed = name.trim()
     if (!trimmed) {
       setError('Enter your name to continue.')
@@ -24,6 +27,10 @@ export function HomePage() {
     if (!isMemberName(trimmed)) {
       setError('Select your name from the HOD Protocol list.')
       return
+    }
+    if (!ready) {
+      setSigningIn(true)
+      await refresh()
     }
     signIn(trimmed)
     navigate('/watches')
@@ -62,8 +69,14 @@ export function HomePage() {
             }}
           />
           {error && <p className="error">{error}</p>}
-          <button type="submit" className="btn primary signin-btn">
-            View my prayer watches
+          <button
+            type="submit"
+            className="btn primary signin-btn"
+            disabled={signingIn}
+            aria-busy={signingIn}
+          >
+            {signingIn && <Spinner />}
+            {signingIn ? 'Loading…' : 'View my prayer watches'}
           </button>
         </form>
       </section>

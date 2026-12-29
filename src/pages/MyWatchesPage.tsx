@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Spinner, SyncStatus } from '../components/Spinner'
 import { usePrayer } from '../context/PrayerContext'
 import { getLocationOnce } from '../lib/geofence'
 import {
@@ -21,7 +22,7 @@ function uniqueWatchCount(slots: { watchId: number }[]): number {
 }
 
 export function MyWatchesPage() {
-  const { signedInName, signOut, refresh, registrations, checkIns, ready, checkIn } = usePrayer()
+  const { signedInName, signOut, refresh, registrations, checkIns, ready, syncing, checkIn } = usePrayer()
   const myCheckIns = checkIns.filter((row) => row.name === signedInName)
   const registration = registrations.find((row) => row.name === signedInName)
   const hours = registration ? totalMinutes(registration.slots) : 0
@@ -104,6 +105,7 @@ export function MyWatchesPage() {
           <div>
             <h1>{signedInName}</h1>
             <p className="muted">View or amend your prayer watches.</p>
+            <SyncStatus active={syncing} />
           </div>
           <button type="button" className="btn ghost" onClick={signOut}>
             Sign out
@@ -174,9 +176,11 @@ export function MyWatchesPage() {
                     <button
                       type="button"
                       className="btn primary"
-                      disabled={busyWatchId === watchId}
+                      disabled={busyWatchId !== 0}
+                      aria-busy={busyWatchId === watchId}
                       onClick={() => void onCheckIn(watchId)}
                     >
+                      {busyWatchId === watchId && <Spinner />}
                       {busyWatchId === watchId ? 'Checking…' : 'Check in'}
                     </button>
                   ) : opensAt !== null && nowMs < opensAt ? (

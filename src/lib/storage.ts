@@ -74,21 +74,6 @@ export function replaceRegistrations(registrations: Registration[]): Registratio
   return listRegistrations()
 }
 
-export function mergeRegistrations(remote: Registration[]): Registration[] {
-  const local = loadStore()
-  for (const registration of remote) {
-    const current = local.registrations[registration.name]
-    if (!current || current.updatedAt <= registration.updatedAt) {
-      local.registrations[registration.name] = {
-        ...registration,
-        slots: normalizeSlots(registration.slots ?? []),
-      }
-    }
-  }
-  saveStore(local)
-  return listRegistrations()
-}
-
 export function listCheckIns(): CheckIn[] {
   try {
     const raw = localStorage.getItem(CHECKIN_KEY)
@@ -103,12 +88,4 @@ export function listCheckIns(): CheckIn[] {
 export function saveCheckIns(checkIns: CheckIn[]): CheckIn[] {
   localStorage.setItem(CHECKIN_KEY, JSON.stringify(checkIns))
   return checkIns
-}
-
-export function mergeCheckIns(remote: CheckIn[]): CheckIn[] {
-  const byKey = new Map<string, CheckIn>()
-  for (const row of [...listCheckIns(), ...remote]) {
-    byKey.set(`${row.name}:${row.watchId}`, row)
-  }
-  return saveCheckIns([...byKey.values()])
 }

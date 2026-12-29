@@ -1,4 +1,4 @@
-import type { Registration, SlotChoice } from './types'
+import type { CheckIn, Registration, SlotChoice } from './types'
 
 export function signupGroup(storeKey: string): 'protocol' | 'prayer' {
   return storeKey.includes('protocol') ? 'protocol' : 'prayer'
@@ -44,4 +44,46 @@ export async function saveRemoteRegistration(
   })
   const data = await readJson(response)
   return Array.isArray(data.registrations) ? data.registrations : []
+}
+
+export async function fetchRemoteCheckIns(group: 'protocol' | 'prayer'): Promise<CheckIn[]> {
+  const response = await fetch(`/api/checkins?group=${encodeURIComponent(group)}`, {
+    cache: 'no-store',
+  })
+  const data = (await response.json()) as {
+    ok?: boolean
+    message?: string
+    checkIns?: CheckIn[]
+  }
+  if (!response.ok || data.ok === false) {
+    throw new Error(data.message || `Request failed (${response.status})`)
+  }
+  return Array.isArray(data.checkIns) ? data.checkIns : []
+}
+
+export async function saveRemoteCheckIn(
+  group: 'protocol' | 'prayer',
+  payload: {
+    name: string
+    watchId: number
+    latitude: number
+    longitude: number
+    accuracy: number
+  },
+): Promise<CheckIn[]> {
+  const response = await fetch('/api/checkins', {
+    method: 'POST',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ group, ...payload }),
+  })
+  const data = (await response.json()) as {
+    ok?: boolean
+    message?: string
+    checkIns?: CheckIn[]
+  }
+  if (!response.ok || data.ok === false) {
+    throw new Error(data.message || `Request failed (${response.status})`)
+  }
+  return Array.isArray(data.checkIns) ? data.checkIns : []
 }

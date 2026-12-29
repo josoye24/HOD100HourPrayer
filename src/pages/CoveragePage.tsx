@@ -6,11 +6,12 @@ import {
   formatSlotRange,
   formatWatchRange,
   hoursLabel,
+  slotsForWatch,
   totalMinutes,
 } from '../lib/watches'
 
 export function CoveragePage() {
-  const { registrations: allRegistrations, refresh } = usePrayer()
+  const { registrations: allRegistrations, checkIns, refresh } = usePrayer()
   const registrations = allRegistrations.filter((row) => isMemberName(row.name))
   const signedNames = new Set(registrations.map((row) => row.name))
   const missing = MEMBERS.filter((name) => !signedNames.has(name))
@@ -32,17 +33,26 @@ export function CoveragePage() {
       <section className="panel">
         <h2>Pledged hours</h2>
         <ul className="saved-list">
-          {registrations.map((row) => (
-            <li key={row.name}>
-              <strong>{row.name}</strong>
-              <span>
-                {new Set(row.slots.map((slot) => slot.watchId)).size === 1
-                  ? '1 watch'
-                  : `${new Set(row.slots.map((slot) => slot.watchId)).size} watches`}{' '}
-                · {hoursLabel(totalMinutes(row.slots))}
-              </span>
-            </li>
-          ))}
+          {registrations.map((row) => {
+            const checkedWatchIds = new Set(
+              checkIns.filter((checkIn) => checkIn.name === row.name).map((checkIn) => checkIn.watchId),
+            )
+            const checkedMinutes = totalMinutes(
+              row.slots.filter((slot) => checkedWatchIds.has(slot.watchId)),
+            )
+            return (
+              <li key={row.name}>
+                <strong>{row.name}</strong>
+                <span>
+                  {new Set(row.slots.map((slot) => slot.watchId)).size === 1
+                    ? '1 watch'
+                    : `${new Set(row.slots.map((slot) => slot.watchId)).size} watches`}{' '}
+                  · {hoursLabel(totalMinutes(row.slots))}
+                  {` · ${hoursLabel(checkedMinutes)} checked in`}
+                </span>
+              </li>
+            )
+          })}
         </ul>
       </section>
 
@@ -52,11 +62,19 @@ export function CoveragePage() {
           <ul className="coverage-list">
             {day.watches.map((watch) => {
               const people = registrations
-                .map((row) => ({
-                  name: row.name,
-                  slots: row.slots.filter((slot) => slot.watchId === watch.id),
-                }))
+                .map((row) => {
+                  const slots = slotsForWatch(row.slots, watch.id)
+                  const checkedIn = checkIns.some(
+                    (checkIn) => checkIn.name === row.name && checkIn.watchId === watch.id,
+                  )
+                  return {
+                    name: row.name,
+                    slots,
+                    checkedIn,
+                  }
+                })
                 .filter((row) => row.slots.length > 0)
+              const came = people.filter((row) => row.checkedIn).length
               return (
                 <li key={watch.id}>
                   <div className="coverage-head">
@@ -64,17 +82,25 @@ export function CoveragePage() {
                       Watch {String(watch.id).padStart(2, '0')} · {formatWatchRange(watch)}
                     </strong>
                     {people.length > 0 && (
-                      <span>{people.length === 1 ? '1 signed' : `${people.length} signed`}</span>
+                      <span>
+                        {people.length === 1 ? '1 signed' : `${people.length} signed`}
+                        {` · ${came === 1 ? '1 checked in' : `${came} checked in`}`}
+                      </span>
                     )}
                   </div>
                   {people.length === 0 ? (
                     <p className="muted coverage-empty">No member on this watch yet.</p>
                   ) : (
                     <ul className="people">
-                      {people.map(({ name, slots }) => (
+                      {people.map(({ name, slots, checkedIn }) => (
                         <li key={name}>
-                          <b>{name}</b>
-                          <span>{slots.map((slot) => formatSlotRange(slot)).join(' · ')}</span>
+                          <div>
+                            <b>{name}</b>
+                            <span>{slots.map((slot) => formatSlotRange(slot)).join(' · ')}</span>
+                          </div>
+                          <em className={`attendance ${checkedIn ? 'came' : 'pending'}`}>
+                            {checkedIn ? 'Checked in' : 'Not checked in'}
+                          </em>
                         </li>
                       ))}
                     </ul>

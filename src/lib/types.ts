@@ -22,6 +22,18 @@ export interface Registration {
   updatedAt: string
 }
 
+export interface CheckIn {
+  name: string
+  watchId: number
+  offsetMin: number
+  durationMin: number
+  checkedInAt: string
+  latitude: number
+  longitude: number
+  accuracy: number
+  distanceM: number
+}
+
 export interface PrayerStore {
   registrations: Record<string, Registration>
 }

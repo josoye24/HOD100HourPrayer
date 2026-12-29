@@ -15,6 +15,7 @@ export default function App() {
         <Route element={<RequireSignIn />}>
           <Route path="watches" element={<MyWatchesPage />} />
           <Route path="signup" element={<SignupPage />} />
+          <Route path="checkin" element={<Navigate to="/watches" replace />} />
           <Route path="me" element={<Navigate to="/watches" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,8 +1,9 @@
-import type { PrayerStore, Registration, SlotChoice } from './types'
+import type { CheckIn, PrayerStore, Registration, SlotChoice } from './types'
 import { normalizeSlots } from './watches'
 
 export const STORE_KEY = 'hod-protocol-100-hours-prayer'
 const NAME_KEY = 'hod-protocol-100-hours-prayer-name'
+const CHECKIN_KEY = 'hod-protocol-100-hours-prayer-checkins'
 
 function emptyStore(): PrayerStore {
   return { registrations: {} }
@@ -86,4 +87,28 @@ export function mergeRegistrations(remote: Registration[]): Registration[] {
   }
   saveStore(local)
   return listRegistrations()
+}
+
+export function listCheckIns(): CheckIn[] {
+  try {
+    const raw = localStorage.getItem(CHECKIN_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as CheckIn[]
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+export function saveCheckIns(checkIns: CheckIn[]): CheckIn[] {
+  localStorage.setItem(CHECKIN_KEY, JSON.stringify(checkIns))
+  return checkIns
+}
+
+export function mergeCheckIns(remote: CheckIn[]): CheckIn[] {
+  const byKey = new Map<string, CheckIn>()
+  for (const row of [...listCheckIns(), ...remote]) {
+    byKey.set(`${row.name}:${row.watchId}`, row)
+  }
+  return saveCheckIns([...byKey.values()])
 }

@@ -292,6 +292,70 @@ export function slotKey(slot: Pick<SlotChoice, 'watchId' | 'offsetMin' | 'durati
   return `${slot.watchId}:${slot.offsetMin}:${slot.durationMin}`
 }
 
+export const CHECKIN_EARLY_MIN = 30
+
+export function slotStartMs(slot: Pick<SlotChoice, 'watchId' | 'offsetMin'>): number {
+  const watch = getWatch(slot.watchId)
+  return watch.startMs + slot.offsetMin * 60_000
+}
+
+export function slotEndMs(slot: Pick<SlotChoice, 'watchId' | 'offsetMin' | 'durationMin'>): number {
+  return slotStartMs(slot) + slot.durationMin * 60_000
+}
+
+export function pledgedWatchIds(slots: SlotChoice[]): number[] {
+  return [...new Set(slots.map((slot) => slot.watchId))].sort((a, b) => a - b)
+}
+
+export function slotsForWatch(slots: SlotChoice[], watchId: number): SlotChoice[] {
+  return slots.filter((slot) => slot.watchId === watchId)
+}
+
+export function watchPledgeBounds(
+  slots: SlotChoice[],
+  watchId: number,
+): { startMs: number; endMs: number; offsetMin: number; durationMin: number } | null {
+  const pledged = slotsForWatch(slots, watchId)
+  if (pledged.length === 0) return null
+  const startMs = Math.min(...pledged.map(slotStartMs))
+  const endMs = Math.max(...pledged.map(slotEndMs))
+  const watch = getWatch(watchId)
+  return {
+    startMs,
+    endMs,
+    offsetMin: Math.round((startMs - watch.startMs) / 60_000),
+    durationMin: Math.round((endMs - startMs) / 60_000),
+  }
+}
+
+export function watchCheckInOpensAt(slots: SlotChoice[], watchId: number): number | null {
+  const bounds = watchPledgeBounds(slots, watchId)
+  return bounds ? bounds.startMs - CHECKIN_EARLY_MIN * 60_000 : null
+}
+
+export function isWatchCheckInOpen(
+  slots: SlotChoice[],
+  watchId: number,
+  nowMs = Date.now(),
+): boolean {
+  const bounds = watchPledgeBounds(slots, watchId)
+  const opensAt = watchCheckInOpensAt(slots, watchId)
+  return Boolean(bounds && opensAt !== null && nowMs >= opensAt && nowMs <= bounds.endMs)
+}
+
+export function isWatchCheckInClosed(
+  slots: SlotChoice[],
+  watchId: number,
+  nowMs = Date.now(),
+): boolean {
+  const bounds = watchPledgeBounds(slots, watchId)
+  return Boolean(bounds && nowMs > bounds.endMs)
+}
+
+export function registrationCoversWatch(slots: SlotChoice[], watchId: number): boolean {
+  return slots.some((slot) => slot.watchId === watchId)
+}
+
 export function totalMinutes(slots: SlotChoice[]): number {
   return slots.reduce((sum, slot) => sum + slot.durationMin, 0)
 }

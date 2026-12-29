@@ -454,6 +454,42 @@ a {
   padding: 12px 14px;
 }
 
+.checkin-list li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.checkin-list li > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.checkin-error {
+  margin: 6px 0 0;
+  scroll-margin-top: 88px;
+  scroll-margin-bottom: 24px;
+}
+
+.checkin-list .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.checkin-status {
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.checkin-status.done {
+  color: var(--good);
+}
+
 .people {
   padding: 0 14px 12px;
 }
@@ -461,6 +497,37 @@ a {
 .coverage-empty {
   margin: 0;
   padding: 0 14px 14px;
+}
+
+.people li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.people li div {
+  display: grid;
+  gap: 3px;
+}
+
+.attendance {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.attendance.came {
+  color: var(--good);
+}
+
+.attendance.pending {
+  color: var(--muted);
+}
+
+.attendance.absent {
+  color: var(--danger);
 }
 
 .people li + li,

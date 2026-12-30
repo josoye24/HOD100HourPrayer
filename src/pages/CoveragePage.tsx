@@ -35,8 +35,8 @@ export function CoveragePage() {
     })
     .sort(
       (a, b) =>
-        b.completion - a.completion ||
         b.checkedMinutes - a.checkedMinutes ||
+        b.completion - a.completion ||
         a.name.localeCompare(b.name),
     )
 
@@ -80,7 +80,9 @@ export function CoveragePage() {
             {day.watches.map((watch) => {
               const people = registrations
                 .map((row) => {
-                  const slots = slotsForWatch(row.slots, watch.id)
+                  const slots = slotsForWatch(row.slots, watch.id).sort(
+                    (a, b) => a.offsetMin - b.offsetMin,
+                  )
                   const checkedIn = checkIns.some(
                     (checkIn) => checkIn.name === row.name && checkIn.watchId === watch.id,
                   )
@@ -91,6 +93,10 @@ export function CoveragePage() {
                   }
                 })
                 .filter((row) => row.slots.length > 0)
+                .sort(
+                  (a, b) =>
+                    a.slots[0].offsetMin - b.slots[0].offsetMin || a.name.localeCompare(b.name),
+                )
               const came = people.filter((row) => row.checkedIn).length
               return (
                 <li key={watch.id}>

@@ -26,6 +26,7 @@ export const MEMBERS = [
   'Victor Okorie',
   'Okuseinde Oluwafunmibi Oyinlola',
   'Ichako Ogodo',
+  'Badmus'
 ] as const
 
 export type MemberName = (typeof MEMBERS)[number]
